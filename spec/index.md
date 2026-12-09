@@ -40,13 +40,13 @@ read-only baratos.
 
 De 003 a 006 a ordem é indiferente — seguir a demanda real.
 
-## Já implementado (24 tools)
+## Já implementado (25 tools)
 
 Projetos: `list_projects`, `get_project`, `create_project`
 Mapas: `create_map`, `list_maps_in_project`, `get_map` *(com níveis de detalhe)*
 Pontos: `get_point`, `get_point_content`, `create_divergence_point`, `create_convergence_point`,
 `create_essay_point`, `create_monitor_point`, `create_checkpoint_point`,
-`create_notice_point`, `update_point`, `close_point`,
+`create_notice_point`, `create_survey_point`, `update_point`, `close_point`,
 `update_point_position`, `add_monitor_status`
 Comentários: `add_comment_to_question`, `add_question_to_divergence_point`,
 `reply_to_comment`, `like_comment`, `unlike_comment`
