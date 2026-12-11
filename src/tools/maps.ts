@@ -29,6 +29,11 @@ function pointTitle(point: Dict): unknown {
 	return point.name ?? point.title ?? asDict(point.tool)?.title ?? null;
 }
 
+/** Lets points that share a title be told apart; divergence points keep it on the tool template. */
+function pointColor(point: Dict): unknown {
+	return point.color ?? asDict(point.tool)?.color;
+}
+
 /**
  * Collapses map content into an index: one compact row per point, plus counts of
  * the participant content that was left out. Keeps a big map readable in one response.
@@ -51,6 +56,7 @@ function summarizeMapContent(content: Dict, map_id: string) {
 				id: point.id,
 				type: kind,
 				title: pointTitle(point),
+				color: pointColor(point),
 				position: point.position,
 				visible: point.visible,
 			};

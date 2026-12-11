@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ADDITIVE, READ_ONLY, REVERSIBLE_SET } from "./annotations.js";
 import { strateegiaFetch, apiErrorToMcpResult, toolError, toApiDateTime } from "../strateegia-client.js";
 import { isToolError, resolvePoint } from "./point-types.js";
+import { freePosition, NO_FREE_POSITION } from "./map-slots.js";
 
 const ALL_TYPES = ["DIVERGENCE", "CONVERGENCE", "ESSAY", "MONITOR", "CHECKPOINT", "NOTICE", "STATUS"] as const;
 
@@ -100,6 +101,9 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 		},
 		async ({ map_id, title, position, questions, tool_id, color, visible, introduction }) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, position);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				position = slot;
 				if (!questions && !tool_id) {
 					return toolError("Error: provide either 'questions' (to create a new template) or 'tool_id' (to use an existing template)");
 				}
@@ -148,10 +152,12 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 			annotations: ADDITIVE,
 			inputSchema: z.object({
 				map_id: z.string().describe("Map UUID"),
-				name: z.string().min(1).describe("Point title"),
+				name: z.string().min(1).max(100).describe("Point title"),
 				position: positionSchema,
 				questions: z.array(questionSchema).min(1).max(10).describe("Poll questions with options"),
-				closing_date: z.string().describe("Voting deadline (ISO 8601 datetime, e.g. 2025-12-31T23:59:00Z)"),
+				closing_date: z
+					.string()
+					.describe("Voting deadline, ISO 8601 with the time zone offset (e.g. 2026-12-31T23:59:00-03:00 for 23h59 in Brasília); sent to the API in UTC"),
 				visible: z.boolean().default(true).describe("Whether the point is visible to participants"),
 				allow_multiple_answers: z
 					.boolean()
@@ -162,11 +168,14 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 		},
 		async ({ map_id, name, position, questions, closing_date, visible, allow_multiple_answers }) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, position);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				position = slot;
 				const body: Record<string, unknown> = {
 					name,
 					position,
 					questions,
-					closing_date,
+					closing_date: toApiDateTime(closing_date),
 					visible,
 					type: "POLL",
 				};
@@ -189,7 +198,7 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 			annotations: ADDITIVE,
 			inputSchema: z.object({
 				map_id: z.string().describe("Map UUID"),
-				essay_name: z.string().min(1).describe("Point title"),
+				essay_name: z.string().min(1).max(100).describe("Point title"),
 				position: positionSchema,
 				essay_theme: z.string().min(1).describe("Theme or prompt for the essay"),
 				essay_language: z.string().default("PT_BR").describe("Language code: PT_BR, EN_US, DE_DE, ZH_CN, ES_ES, FR_FR"),
@@ -226,6 +235,9 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 			thematic,
 		}) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, position);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				position = slot;
 				const body: Record<string, unknown> = {
 					essay_name,
 					position,
@@ -244,7 +256,7 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 					block_answer_deletion_mode: false,
 					hide_evaluation_grade_mode: false,
 				};
-				if (closing_date) body.closing_date = closing_date;
+				if (closing_date) body.closing_date = toApiDateTime(closing_date);
 				if (thematic) body.thematic = thematic;
 				const data = await strateegiaFetch(getToken(), `/v1/map/${map_id}/essay-point`, {
 					method: "POST",
@@ -267,7 +279,9 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 				name: z.string().min(3).max(100).describe("Point title"),
 				description: z.string().min(3).max(1000).describe("What is being monitored"),
 				position: positionSchema,
-				conclusion_date: z.string().describe("Monitoring deadline (ISO 8601)"),
+				conclusion_date: z
+					.string()
+					.describe("Monitoring deadline, ISO 8601 with the time zone offset (e.g. 2026-12-31T23:59:00-03:00); sent to the API in UTC"),
 				monitor_type: z
 					.enum(["QUALITATIVE", "QUANTITATIVE"])
 					.describe("QUALITATIVE=status tracking, QUANTITATIVE=numeric metric"),
@@ -284,11 +298,14 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 		},
 		async ({ map_id, name, description, position, conclusion_date, monitor_type, goal, type, flow }) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, position);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				position = slot;
 				const body: Record<string, unknown> = {
 					name,
 					description,
 					position,
-					conclusion_date,
+					conclusion_date: toApiDateTime(conclusion_date),
 					monitor_type: monitor_type.toLowerCase(),
 				};
 				if (monitor_type === "QUANTITATIVE") {
@@ -329,6 +346,9 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 		},
 		async ({ map_id, description, position, opening_date, meeting_place, visible }) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, position);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				position = slot;
 				const data = await strateegiaFetch(getToken(), `/v1/map/${map_id}/checkpoint`, {
 					method: "POST",
 					body: JSON.stringify({
@@ -365,6 +385,9 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 		},
 		async ({ map_id, title, description, position, send_email, visible }) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, position);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				position = slot;
 				const data = await strateegiaFetch(getToken(), `/v1/map/${map_id}/notice-point`, {
 					method: "POST",
 					body: JSON.stringify({ title, description, position, send_email, visible }),
@@ -432,6 +455,9 @@ export function registerPointTools(server: McpServer, getToken: () => string) {
 		},
 		async ({ map_id, point_id, row, col }) => {
 			try {
+				const slot = await freePosition(getToken(), map_id, { row, col }, point_id);
+				if (!slot) return toolError(NO_FREE_POSITION);
+				({ row, col } = slot);
 				const data = await strateegiaFetch(
 					getToken(),
 					`/v1/map/${map_id}/point/${point_id}/position`,
