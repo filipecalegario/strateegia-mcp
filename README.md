@@ -25,6 +25,7 @@ Services inside the Strateegia platform can send the user's session JWT instead 
 | `create_monitor_point` | Monitoring point: qualitative status or numeric KPI (`CUMULATIVE` or `RECURRING`) |
 | `create_checkpoint_point` | Meeting point: schedule an in-person or online meeting |
 | `create_notice_point` | Notice point: an announcement in the map, optionally emailed |
+| `create_survey_point` | Survey point (ponto de pesquisa): single choice questions that can branch; the branching is validated before creating |
 | `update_point` | Edit any point type; only the fields that change, rejected up front when the type does not accept them |
 | `close_point` | Close a decision or meeting point (irreversible) |
 | `add_monitor_status` | Record a measurement on a monitoring point |
